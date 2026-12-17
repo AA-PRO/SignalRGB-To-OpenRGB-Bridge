@@ -1,0 +1,80 @@
+// RK-S98RGB-New, wired. Experimental mapping for 258A:01AF release 2114.
+// Only the observed volatile visualization report. No profile or display writes.
+export function Name() { return "Royal Kludge RK-S98 RGB New"; }
+export function VendorId() { return 0x258A; }
+export function ProductId() { return 0x01AF; }
+export function Publisher() { return "AA-PRO"; }
+export function Type() { return "Hid"; }
+export function Size() { return [80, 6]; }
+export function DefaultPosition() { return [0, 151]; }
+export function DefaultScale() { return 4; }
+export function Validate(endpoint) {
+    return endpoint.interface === 1 && endpoint.usage_page === 0xff02 && endpoint.usage === 2;
+}
+
+// Each entry is a key name, physical X in quarter-key units, and matrix column.
+// Row number is the second coordinate and the low-order part of the wire index.
+const names = [];
+const positions = [];
+const slots = [];
+function row(y, entries) {
+    for (let i = 0; i < entries.length; i++) {
+        const key = entries[i];
+        names.push(key[0]);
+        positions.push([key[1], y]);
+        slots.push(6 * key[2] + y);
+    }
+}
+row(0, [["Esc",2,0],["F1",10,2],["F2",14,3],["F3",18,4],["F4",22,5],
+    ["F5",28,6],["F6",32,7],["F7",36,8],["F8",40,9],["F9",46,10],
+    ["F10",50,11],["F11",54,12],["F12",58,13],["Delete",63,14]]);
+row(1, [["Grave",2,0],["1",6,1],["2",10,2],["3",14,3],["4",18,4],["5",22,5],
+    ["6",26,6],["7",30,7],["8",34,8],["9",38,9],["0",42,10],["Minus",46,11],
+    ["Equals",50,12],["Backspace",56,13],["Home",63,14],["Num Lock",67,15],
+    ["Num Divide",71,16],["Num Multiply",75,17],["Num Minus",79,18]]);
+row(2, [["Tab",3,0],["Q",8,1],["W",12,2],["E",16,3],["R",20,4],["T",24,5],
+    ["Y",28,6],["U",32,7],["I",36,8],["O",40,9],["P",44,10],["Left Bracket",48,11],
+    ["Right Bracket",52,12],["Backslash",57,13],["Page Up",63,14],
+    ["Num 7",67,15],["Num 8",71,16],["Num 9",75,17],["Num Plus",79,18]]);
+row(3, [["Caps Lock",3,0],["A",9,1],["S",13,2],["D",17,3],["F",21,4],["G",25,5],
+    ["H",29,6],["J",33,7],["K",37,8],["L",41,9],["Semicolon",45,10],
+    ["Quote",49,11],["Enter",55,12],["Page Down",63,14],
+    ["Num 4",67,15],["Num 5",71,16],["Num 6",75,17]]);
+row(4, [["Left Shift",4,0],["Z",11,1],["X",15,2],["C",19,3],["V",23,4],["B",27,5],
+    ["N",31,6],["M",35,7],["Comma",39,8],["Period",43,9],["Slash",47,10],
+    ["Right Shift",53,11],["Up",59,14],["Num 1",67,15],["Num 2",71,16],
+    ["Num 3",75,17],["Num Enter",79,18]]);
+row(5, [["Left Ctrl",2,0],["Left Win",7,1],["Left Alt",12,2],["Space",27,5],
+    ["Right Alt",42,8],["Fn",46,9],["Right Ctrl",50,10],["Left",55,13],
+    ["Down",59,14],["Right",63,15],["Num 0",69,16],["Num Decimal",75,17]]);
+export function LedNames() { return names; }
+export function LedPositions() { return positions; }
+export function Initialize() {
+    if (typeof device.setFrameRateTarget === "function") {
+        try { device.setFrameRateTarget(30); } catch (e) { device.log(String(e)); }
+    }
+    device.log("RK-S98 wired: " + names.length + " keys, GRB report 09/08");
+}
+let failed = false;
+export function Render() {
+    if (failed) { return; }
+    try {
+        const packet = new Array(520).fill(0);
+        packet[0] = 9; packet[1] = 8; packet[4] = 1;
+        packet[6] = 0x7a; packet[7] = 1;
+        // Sample spare matrix positions too, so uncertain wide keys stay lit.
+        for (let i = 0; i < 126; i++) {
+            const p = positions[slots.indexOf(i)];
+            const rgb = p ? device.color(p[0], p[1]) :
+                device.color(Math.min(79, 3 + 4 * Math.floor(i / 6)), i % 6);
+            const n = 8 + 3 * i;
+            packet[n] = rgb[1]; packet[n + 1] = rgb[0]; packet[n + 2] = rgb[2];
+        }
+        const result = device.send_report(packet, 520);
+        if (result === false || result < 0) { throw new Error("Feature report rejected"); }
+    } catch (e) {
+        failed = true;
+        device.log("RK-S98 stopped: " + e);
+    }
+}
+export function Shutdown() {}
