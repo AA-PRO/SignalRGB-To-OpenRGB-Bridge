@@ -1,4 +1,4 @@
-# Windows PowerShell 5.1. Install with OpenRGB running and Start Server enabled.
+# Windows PowerShell 5.1. Install with OpenRGB running and its SDK server online.
 # -Remove removes the sign-in shortcut. -Run tests the installed configuration.
 param([switch]$Run, [switch]$Remove, [string]$SignalPath)
 $ErrorActionPreference = 'Stop'
@@ -62,11 +62,11 @@ try {
     "Starting $(Get-Date)" | Set-Content -LiteralPath $log
     $apps = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
     if (!(Get-Process -Name OpenRGB -ErrorAction SilentlyContinue)) {
-        Start-Process -FilePath $apps.rgb -WorkingDirectory (Split-Path $apps.rgb) -WindowStyle Minimized
+        Start-Process -FilePath $apps.rgb -ArgumentList '--server --startminimized' -WorkingDirectory (Split-Path $apps.rgb) -WindowStyle Minimized
     }
     $deadline = (Get-Date).AddSeconds(90)
     while (!(Test-Sdk)) {
-        if ((Get-Date) -gt $deadline) { throw 'SDK timeout. Enable Start Server in OpenRGB.' }
+        if ((Get-Date) -gt $deadline) { throw 'SDK timeout. Check OpenRGB SDK Server status and localhost port 6742.' }
         Start-Sleep -Seconds 1
     }
     'SDK port ready' | Add-Content $log
