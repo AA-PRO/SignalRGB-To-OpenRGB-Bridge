@@ -91,6 +91,24 @@ let renderStates = {};
 let deviceSetupFailed = false;
 let renderErrorLogged = false;
 
+function requestBoardFrameRate() {
+	if (!/\bB850 MAX GAMING WIFI W\b/i.test(controller.name || "")) {
+		return;
+	}
+	try {
+		if (typeof device.setFrameRateTarget !== "function") {
+			logFromDevice("OpenRGB Bridge: setFrameRateTarget unavailable, keeping default timing.");
+			return;
+		}
+		const result = device.setFrameRateTarget(60);
+		logFromDevice(result === false
+			? "OpenRGB Bridge: 60 FPS request rejected."
+			: "OpenRGB Bridge: requested 60 FPS. Check Inspector for actual timing.");
+	} catch (error) {
+		logFromDevice("OpenRGB Bridge: 60 FPS request failed: " + error);
+	}
+}
+
 export function Initialize() {
 	deviceSetupFailed = false;
 	renderErrorLogged = false;
@@ -101,6 +119,7 @@ export function Initialize() {
 
 		const stateKey = getRenderStateKey(controller);
 		renderStates[stateKey] = buildSignalRgbLayout(controller);
+		requestBoardFrameRate();
 	} catch (error) {
 		deviceSetupFailed = true;
 		logFromDevice("OpenRGB Bridge: device setup failed: " + error);
