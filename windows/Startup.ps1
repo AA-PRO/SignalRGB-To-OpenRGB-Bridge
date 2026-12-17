@@ -61,8 +61,9 @@ if (!$Run) {
 try {
     "Starting $(Get-Date)" | Set-Content -LiteralPath $log
     $apps = Get-Content -LiteralPath $config -Raw | ConvertFrom-Json
+    $rgbProcess = $null
     if (!(Get-Process -Name OpenRGB -ErrorAction SilentlyContinue)) {
-        Start-Process -FilePath $apps.rgb -ArgumentList '--server --startminimized' -WorkingDirectory (Split-Path $apps.rgb) -WindowStyle Minimized
+        $rgbProcess = Start-Process -PassThru -FilePath $apps.rgb -ArgumentList '--server --startminimized' -WorkingDirectory (Split-Path $apps.rgb) -WindowStyle Minimized
     }
     $deadline = (Get-Date).AddSeconds(90)
     while (!(Test-Sdk)) {
@@ -84,6 +85,14 @@ try {
         Start-Process -FilePath $apps.signal -WorkingDirectory (Split-Path $apps.signal)
     }
     'SignalRGB already running or launch requested' | Add-Content $log
+    # OpenRGB can attach to the launching console. Keep it alive without polling.
+    if ($null -ne $rgbProcess) {
+        "Keeping launcher open for OpenRGB PID $($rgbProcess.Id)" | Add-Content $log
+        $rgbProcess.WaitForExit()
+        "OpenRGB exited at $(Get-Date) with code $($rgbProcess.ExitCode)" | Add-Content $log
+    } else {
+        'Using an existing OpenRGB process. Its original console may still be required.' | Add-Content $log
+    }
 } catch {
     $_.Exception.Message | Add-Content $log
     throw
