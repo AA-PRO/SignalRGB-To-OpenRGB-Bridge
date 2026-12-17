@@ -51,7 +51,7 @@ export function LedNames() { return names; }
 export function LedPositions() { return positions; }
 export function Initialize() {
     if (typeof device.setFrameRateTarget === "function") {
-        try { device.setFrameRateTarget(30); } catch (e) { device.log(String(e)); }
+        try { device.setFrameRateTarget(60); } catch (e) { device.log(String(e)); }
     }
     device.log("RK-S98 wired: " + names.length + " keys, GRB report 09/08");
 }
