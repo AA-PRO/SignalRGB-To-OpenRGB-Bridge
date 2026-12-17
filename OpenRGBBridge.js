@@ -1381,6 +1381,48 @@ function setCustomModesForState(client, state) {
 	}
 }
 
+// Torrent wiring profile. Physical fans sharing a data line must sample one
+// canvas location per address. Give the rings priority over the shared strips.
+function buildTorrentLayout(board, state) {
+	if (!/\bB850 MAX GAMING WIFI W\b/i.test(board.name || "") || getControllerLedCount(board) !== 49) {
+		return false;
+	}
+	const active = board.zones.filter(function (zone) { return getZoneLedCount(zone) > 0; });
+	if (active.length !== 2 || active[0].name !== "Addressable RGB Header 1" ||
+		active[1].name !== "Addressable RGB Header 3" ||
+		getZoneLedCount(active[0]) !== 24 || getZoneLedCount(active[1]) !== 25) {
+		return false;
+	}
+
+	function ring(hours) {
+		return hours.map(function (hour) {
+			const angle = hour * Math.PI / 6;
+			return [10 + Math.round(10 * Math.sin(angle)), 10 - Math.round(10 * Math.cos(angle))];
+		});
+	}
+	function add(key, label, first, width, height, positions, padding) {
+		const id = board.id + "_torrent_" + key;
+		const names = positions.map(function (_, i) { return "Address " + (first + i); });
+		device.createSubdevice(id);
+		device.setSubdeviceName(id, label);
+		device.setSubdeviceSize(id, width, height);
+		device.setSubdeviceLeds(id, names, positions);
+		state.subdeviceMaps.push({ id: id, positions: positions, padding: padding });
+	}
+	// Offset address 12 slightly from 5, both reported near 10 o'clock.
+	add("front", "Front fans + shared AK620", 1, 21, 21,
+		ring([2, 1, 12, 11, 10, 8, 7, 6, 5, 4, 3, 10.25]), 0);
+	const strip = [];
+	for (let x = 0; x < 10; x++) { strip.push([x, 0]); }
+	add("cooler", "AK620 lower strip (13-22)", 13, 10, 1, strip, 2);
+	add("bottom", "Bottom fans + shared PSU strip", 25, 21, 21,
+		ring([12, 2.5, 5, 7.5, 9.5, 10.5]), 0);
+	add("psu", "PSU strip left tip (31)", 31, 1, 1, [[0, 0]], 18);
+	device.SetIsSubdeviceController(true);
+	logFromDevice("Torrent layout active: 4 groups, 49 SDK addresses.");
+	return true;
+}
+
 function buildSignalRgbLayout(controllerData) {
 	const zones = controllerData.zones || [];
 	logFromDevice("Layout for " + (controllerData.name || controllerData.id) + ": " + zones.length + " zone(s) [" + zones.map(function (z) {
@@ -1394,6 +1436,8 @@ function buildSignalRgbLayout(controllerData) {
 		lastFrameSignatures: {},
 		lastFrameSignature: ""
 	};
+
+	if (buildTorrentLayout(controllerData, state)) { return state; }
 
 	if (zones.length > 1) {
 		let ledOffset = 0;
@@ -1518,6 +1562,10 @@ function collectFrameColors(state) {
 				colors.push(resolveColor(function () {
 					return device.subdeviceColor(map.id, map.positions[j][0], map.positions[j][1]);
 				}));
+			}
+			// Preserve the SDK offsets of the following header, including unused LEDs.
+			for (let pad = 0; pad < (map.padding || 0); pad++) {
+				colors.push(resolveColor(function () { return [0, 0, 0]; }));
 			}
 		}
 	} else {
