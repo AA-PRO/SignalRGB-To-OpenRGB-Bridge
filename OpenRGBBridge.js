@@ -129,9 +129,8 @@ export function Render() {
 // OpenRGB Bridge Helper (helper/OpenRGBBridgeHelper.ps1), which forwards them to OpenRGB.
 const HELPER_URL = "http://localhost:6748";
 const HELPER_RETRY_MS = 2000;
-// OpenRGB throttles NVIDIA illumination calls itself, so more than ~30 updates a second
-// only adds work for SignalRGB, the helper and OpenRGB without visible benefit.
-const HELPER_MIN_INTERVAL_MS = 33;
+// SignalRGB already adds a frame delay. Keep the extra pause short for motherboard lighting.
+const HELPER_MIN_INTERVAL_MS = 5;
 let helperLastSendAt = 0;
 let helperBusy = false;
 let helperPending = null;
