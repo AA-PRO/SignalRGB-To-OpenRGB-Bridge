@@ -29,7 +29,7 @@ function deliver(packet) {
             device.log("RK40 helper unavailable: " + xhr.status);
         }
     };
-    xhr.open("GET", "http://127.0.0.1:6749/frame/TOKEN/" + hex, true);
+    xhr.open("GET", "http://localhost:6749/frame/TOKEN/" + hex, true);
     inFlight = true;
     xhr.send();
 }
@@ -42,6 +42,31 @@ def patch(src):
     start = src.index("        const result = device.send_report")
     end = src.index("    } catch (e)", start)
     src = src[:start] + "        deliver(packet);\n" + src[end:]
+    # A HID plugin on SignalRGB 2.5.86 cannot access XMLHttpRequest.
+    prefix = """
+export function Name() { return "RK40 Local Bridge"; }
+export function Type() { return "network"; }
+export function Version() { return "1.0.0"; }
+export function Publisher() { return "AA-PRO"; }
+export function Size() { return [80,6]; }
+export function DefaultPosition() { return [24,90]; }
+export function DefaultScale() { return 3.4; }
+export function DiscoveryService() {
+    this.Initialize = function () {
+        const id = "rk40-local-wired";
+        const item = service.getController(id) || { id: id, deviceId: id, name: "RK-S98 40 Hz Test", vendor: "Royal Kludge", ledCount: 98 };
+        if (!service.getController(id)) { service.addController(item); }
+        service.announceController(item);
+    };
+    this.Update = function () {};
+}
+"""
+    src = prefix + src[src.index("// Each entry"):]
+    src = src.replace("export function Initialize() {", """export function Initialize() {
+    device.setName("RK-S98 40 Hz Test");
+    device.setSize([80,6]);
+    device.setControllableLeds(names,positions);
+    device.log("RK40 network mode, XMLHttpRequest: " + typeof XMLHttpRequest);""")
     return MARK + src.replace("let failed = false;", JS.replace("TOKEN", TOKEN)+"\nlet failed = false;").replace("RK-S98 wired:", "RK40 test:")
 
 class Receiver(BaseHTTPRequestHandler):
@@ -57,6 +82,8 @@ class Receiver(BaseHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self.send_error(400)
+        if latest is None:
+            print("First keyboard frame received.",flush=True)
         latest = (clock(), HEADER + data + bytes(134))
         self.send_response(200)
         self.send_header("Content-Length", "0")
@@ -68,7 +95,11 @@ def stream(kb, rate=40):
     prev = None
     last = None
     gaps, times = [], []
+    idle = clock()
     while True:
+        if latest is None and clock()-idle > 90:
+            print("No frames within 90 seconds. Stopping test.")
+            return
         delay = due - clock()
         if delay > 0:
             time.sleep(delay)
@@ -114,6 +145,8 @@ def main():
     backup = path.with_suffix(".rk40-original")
     if "--restore" in sys.argv:
         return restore(path,backup)
+    if path.read_text(encoding="utf-8-sig").startswith(MARK):
+        restore(path,backup)
     import hid
     src = path.read_text(encoding="utf-8-sig")
     trial = patch(src).encode()
