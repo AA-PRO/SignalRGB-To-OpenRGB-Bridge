@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Desk Aurora</title>
+<meta description="Cyan and violet curtains drifting from the keyboard into the tower.">
+<meta publisher="AA-PRO">
+<meta property="flowSpeed" label="Drift speed" type="number" min="0" max="10" default="4">
+<meta property="foldDepth" label="Curtain depth" type="number" min="0" max="10" default="5">
+<meta property="waveWidth" label="Wave width" type="number" min="140" max="400" default="240">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="aurora" width="320" height="200"></canvas>
+<script>
+(function () {
+  const ctx = document.getElementById("aurora").getContext("2d");
+  let last = Date.now(), t = 0;
+  const sin = Math.sin;
+  function frame() {
+    const now = Date.now();
+    const rate = typeof flowSpeed === "undefined" ? 4 : Number(flowSpeed);
+    const depth = typeof foldDepth === "undefined" ? 5 : Number(foldDepth);
+    const width = typeof waveWidth === "undefined" ? 240 : Number(waveWidth);
+    t += Math.max(0, Math.min(100, now-last)) * rate / 4000;
+    last = now;
+    // Keep the lower keyboard edge and the first case LEDs close in phase.
+    for (let y=0; y<200; y+=2) {
+      const bend = depth * (3.2*sin(y*.024-t*.52)+1.2*sin(y*.051+t*.37));
+      const origin = 28*t + .28*(y-165) + bend;
+      const x = ((origin % width)+width)%width-width;
+      const crest = .32+.045*sin(t*.63+y*.018);
+      const g = ctx.createLinearGradient(x,0,x+4*width,0);
+      for (let i=0; i<4; i++) {
+        g.addColorStop(i/4, "#101592");
+        g.addColorStop((i+.15)/4, "#164BFF");
+        g.addColorStop((i+crest)/4, "#00FFEF");
+        g.addColorStop((i+crest+.06)/4, "#50EFFF");
+        g.addColorStop((i+.54)/4, "#3140FF");
+        g.addColorStop((i+.73)/4, "#B31BFF");
+        g.addColorStop((i+.84)/4, "#6511D9");
+      }
+      g.addColorStop(1,"#101592");
+      ctx.fillStyle = g;
+      ctx.fillRect(0,y,320,2);
+    }
+    window.requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
