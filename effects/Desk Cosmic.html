@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Desk Cosmic</title>
+<meta description="Indigo and violet nebulae with drifting blue-white stars.">
+<meta publisher="AA-PRO">
+<meta property="cosmicRate" label="Orbit speed" type="number" min="0" max="10" default="4">
+<meta property="starCount" label="Travelling stars" type="number" min="0" max="70" default="28">
+<meta property="violetMix" label="Violet intensity" type="number" min="0" max="10" default="7">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="sky" width="320" height="200"></canvas>
+<script>
+(function () {
+  const ctx = document.getElementById("sky").getContext("2d");
+  const sin = Math.sin, cos = Math.cos;
+  let last = Date.now(), t = 0;
+  function glow(x,y,r,color,alpha) {
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,"rgba("+color+","+alpha+")");
+    g.addColorStop(1,"rgba("+color+",0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x-r,y-r,2*r,2*r);
+  }
+  function frame() {
+    const rate = typeof cosmicRate === "undefined" ? 4 : Number(cosmicRate);
+    const count = typeof starCount === "undefined" ? 28 : Number(starCount);
+    const mix = typeof violetMix === "undefined" ? 7 : Number(violetMix);
+    const now = Date.now();
+    t += Math.max(0,Math.min(100,now-last))*rate/4000;
+    last = now;
+    ctx.fillStyle = "#100C59";
+    ctx.fillRect(0,0,320,200);
+    for (let i=0;i<4;i++) {
+      const p = .32*t+i*1.571;
+      const x = 166+145*cos(p), y = 116+76*sin(p*2+i);
+      glow(x,y,138,"22,65,248",.85);
+      glow(x-47,y+29,106,"155,17,236",.095*mix);
+    }
+    // Soft halos make small stars visible on sparse case LEDs.
+    for (let i=0;i<count;i++) {
+      const a = (i*.618034+t*(.046+.009*(i%5)))%1;
+      const x = 380*a-30;
+      const y = 35+(i*73)%175-62*a+12*sin(6*a+i);
+      const pulse = .66+.32*sin(t*1.8+7*i);
+      const r = 13+i%12;
+      glow(x,y,r,i%3 ? "56,164,255" : "218,119,255",pulse);
+      glow(x,y,r*.37,"213,245,255",pulse);
+    }
+    window.requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
