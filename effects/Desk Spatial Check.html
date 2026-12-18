@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Desk Spatial Check</title>
+<meta description="Eight seconds each for cyan horizontal travel, amber vertical travel and a pink ripple from the keyboard to PC boundary."/>
+<meta publisher="AA-PRO"/>
+</head>
+<body style="margin:0;padding:0;background:black">
+<canvas id="exCanvas" width="320" height="200"></canvas>
+<script>
+var ctx = document.getElementById("exCanvas").getContext("2d");
+var start = performance.now();
+function draw(elapsed) {
+    var phase = Math.floor(elapsed / 8000) % 3;
+    var t = (elapsed % 8000) / 7400;
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, 320, 200);
+    if (t >= 1) return;
+    var center, gradient;
+    if (phase === 2) {
+        // Origin near the numpad and bottom fans on Desk Spatial V1.
+        center = 224 * t;
+        gradient = ctx.createRadialGradient(178, 155, 0, 178, 155, 224);
+        var mid = center / 224;
+        var edge = 12 / 224;
+        gradient.addColorStop(0, mid < edge ? "#ff308f" : "#000000");
+        if (mid > edge) gradient.addColorStop(mid - edge, "#000000");
+        gradient.addColorStop(mid, "#ff308f");
+        gradient.addColorStop(Math.min(1, mid + edge), "#000000");
+    } else {
+        center = -12 + (phase === 0 ? 344 : 224) * t;
+        gradient = phase === 0
+            ? ctx.createLinearGradient(center-12, 0, center+12, 0)
+            : ctx.createLinearGradient(0, center-12, 0, center+12);
+        gradient.addColorStop(0, "#000000");
+        gradient.addColorStop(0.35, phase === 0 ? "#00efff" : "#ff9800");
+        gradient.addColorStop(0.65, phase === 0 ? "#00efff" : "#ff9800");
+        gradient.addColorStop(1, "#000000");
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 320, 200);
+}
+function update() {
+    draw(performance.now() - start);
+    window.requestAnimationFrame(update);
+}
+update();
+</script>
+</body>
+</html>
