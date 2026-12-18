@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head>
+<title>OverwatchEmber</title>
+<meta publisher="AA-PRO">
+<meta description="Warm embers and cool sweeping arcs for Desk Spatial V2. Standalone lighting with no game access.">
+<meta property="driftRate" label="Sweep speed" type="number" min="0" max="10" default="4">
+<meta property="blueMix" label="Ice blue accents" type="number" min="0" max="10" default="7">
+</head>
+<body style="margin:0"><canvas id="desk" width="320" height="200"></canvas>
+<script>
+(function(){
+ const c=document.getElementById("desk").getContext("2d");
+ let last=Date.now(),t=0;
+ function halo(x,y,r,rgb,a){
+   const g=c.createRadialGradient(x,y,0,x,y,r);
+   g.addColorStop(0,"rgba("+rgb+","+a+")");
+   g.addColorStop(1,"rgba("+rgb+",0)");
+   c.fillStyle=g;
+   c.fillRect(x-r,y-r,2*r,2*r);
+ }
+ function draw(){
+   const now=Date.now();
+   const speed=typeof driftRate==="undefined"?4:Number(driftRate);
+   const ice=typeof blueMix==="undefined"?7:Number(blueMix);
+   t+=Math.min(100,Math.max(0,now-last))*speed/4000;
+   last=now;
+   c.fillStyle="#861609";
+   c.fillRect(0,0,320,200);
+   for(let i=0;i<4;i++){
+     const x=(t*24+160*i)%640-160;
+     const y=175-.31*x+25*Math.sin(.76*t+i);
+     halo(x,y,155,"255,59,0",.96);
+     halo(x,y,78,"255,164,16",.91);
+     halo(x,y,32,"255,228,146",.8);
+   }
+   for(let i=0;i<16;i++){
+     const f=(i*.618034+t*(.084+i%3*.01))%1;
+     halo(10+i*19+14*Math.sin(f*7+i),218-235*f,10,"255,212,82",.88*Math.sin(Math.PI*f));
+   }
+   // The cool edge travels from the keyboard toward the tower.
+   const edge=(t*43+200)%600-125;
+   const arc=c.createLinearGradient(edge,165,edge+80,125);
+   for(const [offset,color,a] of [[0,"7,30,69",0],[.25,"7,30,69",.98],[.54,"0,158,255",1],[.63,"190,246,255",1],[.79,"0,127,244",.96],[1,"6,30,64",0]]){
+     arc.addColorStop(offset,"rgba("+color+","+a*Math.sqrt(ice/10)+")");
+   }
+   c.fillStyle=arc;
+   c.fillRect(0,0,320,200);
+   window.requestAnimationFrame(draw);
+ }
+ draw();
+})();
+</script></body></html>
