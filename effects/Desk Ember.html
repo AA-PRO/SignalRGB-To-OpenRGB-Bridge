@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Desk Ember</title>
+<meta description="Slow crimson currents, amber coals and rising golden sparks.">
+<meta publisher="AA-PRO">
+<meta property="emberRate" label="Drift speed" type="number" min="0" max="10" default="3">
+<meta property="sparkCount" label="Rising sparks" type="number" min="0" max="40" default="15">
+<meta property="goldMix" label="Gold warmth" type="number" min="0" max="10" default="6">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="sky" width="320" height="200"></canvas>
+<script>
+(function () {
+  const ctx = document.getElementById("sky").getContext("2d");
+  const sin = Math.sin, cos = Math.cos;
+  let last = Date.now(), t = 0;
+  function glow(x,y,r,color,alpha) {
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,"rgba("+color+","+alpha+")");
+    g.addColorStop(1,"rgba("+color+",0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x-r,y-r,2*r,2*r);
+  }
+  function frame() {
+    const rate = typeof emberRate === "undefined" ? 3 : Number(emberRate);
+    const count = typeof sparkCount === "undefined" ? 15 : Number(sparkCount);
+    const mix = typeof goldMix === "undefined" ? 6 : Number(goldMix);
+    const now = Date.now();
+    t += Math.max(0,Math.min(100,now-last))*rate/4000;
+    last = now;
+    ctx.fillStyle = "#720017";
+    ctx.fillRect(0,0,320,200);
+    // Hot bands cross the lower keyboard, then climb into the case.
+    for (let i=0;i<5;i++) {
+      const x = (t*19+i*130)%650-150;
+      const y = 188-.32*x+32*sin(.61*t+2.4*i);
+      glow(x,y,146,"255,30,0",.95);
+      glow(x,y,85,"255,114,0",.76);
+      glow(x,y,46+8*sin(t+i),"255,201,57",.095*mix);
+      glow(x+16,y-89,78,"246,48,0",.65);
+    }
+    for (let i=0;i<count;i++) {
+      const a = (i*.618034+t*(.077+.009*(i%6)))%1;
+      const x = (i*97+55*a+30)%380-30+8*sin(11*a+i);
+      const y = 220-245*a;
+      const pulse = sin(Math.PI*a);
+      glow(x,y,13+i%6,"255,121,0",.83*pulse);
+      glow(x,y,6,"255,224,109",.095*mix*pulse);
+    }
+    window.requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
