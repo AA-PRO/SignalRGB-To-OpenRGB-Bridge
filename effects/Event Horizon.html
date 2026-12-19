@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Event Horizon</title>
+<meta description="A tilted accretion disk and orbiting amber light at the keyboard and tower boundary.">
+<meta publisher="AA-PRO">
+<meta property="diskRate" label="Orbital speed" type="number" min="0" max="10" default="4">
+<meta property="diskHeat" label="Disk glow" type="number" min="0" max="10" default="7">
+<meta property="diskStars" label="Infall density" type="number" min="0" max="10" default="6">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="sky" width="320" height="200"></canvas>
+<script>
+(function(){
+var c=document.getElementById("sky").getContext("2d");
+var sin=Math.sin,cos=Math.cos,pi=Math.PI,tau=2*pi;
+var clock=Date.now(),t=0;
+function glow(x,y,r,col,a){
+ var g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,"rgba("+col+","+a+")");
+ g.addColorStop(1,"rgba("+col+",0)");
+ c.fillStyle=g;
+ c.fillRect(x-r,y-r,2*r,2*r);
+}
+function stroke(color,width,alpha){
+ c.strokeStyle=color;
+ c.lineWidth=width;
+ c.globalAlpha=alpha;
+ c.stroke();
+ c.globalAlpha=1;
+}
+function draw(){
+ var rate=typeof diskRate==="undefined"?4:Number(diskRate);
+ var amount=typeof diskHeat==="undefined"?7:Number(diskHeat);
+ var accent=typeof diskStars==="undefined"?6:Number(diskStars);
+ var now=Date.now();
+ t+=Math.max(0,Math.min(100,now-clock))*rate/4000;
+ clock=now;
+ c.lineCap="round";
+ c.lineJoin="round";
+
+ var x=178,y=145,tilt=-.34+.09*sin(.32*t),heat=amount/10;
+ c.fillStyle="#130920";c.fillRect(0,0,320,200);
+ glow(x,y,212,"180,49,7",.36+.2*heat);
+ for(var i=0;i<accent*9;i++){
+  var f=(i*.618+t*.062)%1,r=208-177*f*f,a=31*i+f*2+f*f*f*5;
+  glow(x+r*cos(a),y+r*sin(a),2+i%4,"255,198,130",.84*sin(pi*f));
+ }
+ // Moving halo above the disk sweeps both vertical RAM strips.
+ var az=-.98+.51*sin(.73*t);
+ glow(114*cos(az)+x,114*sin(az)+y,65,"255,87,19",.28+.47*heat);
+ glow(104*cos(az)+x,104*sin(az)+y,28,"255,209,127",.2+.49*heat);
+ c.save();c.translate(x,y);c.rotate(tilt);
+ glow(0,0,107,"255,100,14",.53+.42*heat);
+ // Back of the disk bends over the shadow.
+ for(var j=0;j<28;j++){
+  var h=41+j*1.64+2*sin(t+j*.6);
+  c.beginPath();c.moveTo(-210,1);
+  c.bezierCurveTo(-43,0,-h*1.26,-h,0,-h);
+  c.bezierCurveTo(h*1.26,-h,43,0,210,1);
+  stroke(j<5?"#fff1c1":"#ff8426",2.5,(.16+.42*heat)*(.63+.35*cos(j*2.7-t)));
+ }
+ c.beginPath();c.arc(0,0,39,0,tau);c.fillStyle="#050310";c.fill();
+ stroke("#ff8721",5,.55);stroke("#fff6cb",1.5,.98);
+ for(var n=0;n<34;n++){
+  var radius=46+5*n;
+  c.beginPath();c.moveTo(-radius,0);
+  c.bezierCurveTo(-radius*.74,17+n*.46,radius*.74,17+n*.46,radius,0);
+  stroke(n<5?"#ffeabc":"#fb610c",3,.19+.26*heat+.13*sin(n*1.3+t));
+ }
+ for(var k=0;k<19;k++){
+  var rad=55+k*7,phase=t*1.7*Math.pow(55/rad,1.5)+k*2.4;
+  var px=rad*cos(phase),py=(13+k*.56)*sin(phase);
+  if(py<0&&Math.abs(px)<42)continue;
+  glow(px,py,18+heat*23,"255,131,18",.6);
+  glow(px,py,9+heat*10,"255,234,167",.85);
+ }
+ c.restore();
+ window.requestAnimationFrame(draw);
+}
+draw();
+})();
+</script>
+</body>
+</html>

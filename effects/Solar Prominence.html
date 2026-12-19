@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Solar Prominence</title>
+<meta description="Crimson plasma with bright coronal loops over a field of embers.">
+<meta publisher="AA-PRO">
+<meta property="solarSpeed" label="Plasma speed" type="number" min="0" max="10" default="4">
+<meta property="solarFlare" label="Eruption strength" type="number" min="0" max="10" default="8">
+<meta property="solarAsh" label="Spark density" type="number" min="0" max="10" default="6">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="sky" width="320" height="200"></canvas>
+<script>
+(function(){
+var c=document.getElementById("sky").getContext("2d");
+var sin=Math.sin,cos=Math.cos,pi=Math.PI,tau=2*pi;
+var clock=Date.now(),t=0;
+function glow(x,y,r,col,a){
+ var g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,"rgba("+col+","+a+")");
+ g.addColorStop(1,"rgba("+col+",0)");
+ c.fillStyle=g;
+ c.fillRect(x-r,y-r,2*r,2*r);
+}
+function stroke(color,width,alpha){
+ c.strokeStyle=color;
+ c.lineWidth=width;
+ c.globalAlpha=alpha;
+ c.stroke();
+ c.globalAlpha=1;
+}
+function draw(){
+ var rate=typeof solarSpeed==="undefined"?4:Number(solarSpeed);
+ var amount=typeof solarFlare==="undefined"?8:Number(solarFlare);
+ var accent=typeof solarAsh==="undefined"?6:Number(solarAsh);
+ var now=Date.now();
+ t+=Math.max(0,Math.min(100,now-clock))*rate/4000;
+ clock=now;
+ c.lineCap="round";
+ c.lineJoin="round";
+
+ var base=c.createLinearGradient(0,0,0,200);
+ base.addColorStop(0,"#31031c");base.addColorStop(.64,"#9c0614");base.addColorStop(1,"#e34808");
+ c.fillStyle=base;c.fillRect(0,0,320,200);
+ // Arc footpoints lie over the bottom fans and the front intake.
+ for(var j=0;j<3;j++){
+  var p=(t*.095+j*.333333)%1, power=sin(pi*p)*amount/10;
+  var x=212+9*sin(t*.54+j),y=147;
+  glow(x,y-107*p,93,"255,112,4",power);
+  for(var k=0;k<6;k++){
+   var w=67+k*5, h=30+126*p+k*3;
+   c.beginPath();c.moveTo(x+k*2,y);
+   c.bezierCurveTo(x-72*p+k*4,y-h,x+w+49*p,y-h*1.12,x+w,y+8*sin(k+t));
+   stroke("#ff4404",14,.18*power);
+   stroke(k%2?"#ff9021":"#ffdc67",1.3,power*(.63+.3*sin(t+k)));
+  }
+  glow(x+24,y-120*p,38,"255,225,96",power);
+ }
+ for(var a=0;a<8;a++){
+  var u=a/8;
+  c.beginPath();
+  for(var i=0;i<=80;i++){
+   var xx=i*4,yy=178-33*sin(xx*.010)+u*50+6*sin(xx*.061+t+u*5)+3*cos(xx*.15-1.6*t+u);
+   if(i===0)c.moveTo(xx,yy);else c.lineTo(xx,yy);
+  }
+  stroke("#ff5305",18,.32);stroke("#ffb526",2,.56);
+ }
+ for(var b=0;b<5;b++)glow((b*100+t*24)%500-85,175+12*sin(b+t),64,"255,182,32",.67);
+ for(var s=0;s<accent*6;s++){
+  var q=(s*.618+t*(.07+.014*(s%6)))%1;
+  var sx=(s*47)%320+9*sin(q*8+s),sy=194-170*q;
+  glow(sx,sy,4+s%8,"255,116,8",.86*sin(q*pi));
+  glow(sx,sy,2+s%3,"255,250,146",sin(q*pi));
+ }
+ window.requestAnimationFrame(draw);
+}
+draw();
+})();
+</script>
+</body>
+</html>

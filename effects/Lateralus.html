@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Lateralus</title>
+<meta description="Golden spirals in amethyst and copper with an optional 9-8-7 pulse.">
+<meta publisher="AA-PRO">
+<meta property="spiralRate" label="Spiral speed" type="number" min="0" max="10" default="3">
+<meta property="spiralWidth" label="Ribbon width" type="number" min="0" max="10" default="6">
+<meta property="spiralBeat" label="9-8-7 pulse" type="number" min="0" max="10" default="5">
+</head>
+<body style="margin:0;background:#000">
+<canvas id="sky" width="320" height="200"></canvas>
+<script>
+(function(){
+var c=document.getElementById("sky").getContext("2d");
+var sin=Math.sin,cos=Math.cos,pi=Math.PI,tau=2*pi;
+var clock=Date.now(),t=0;
+function glow(x,y,r,col,a){
+ var g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,"rgba("+col+","+a+")");
+ g.addColorStop(1,"rgba("+col+",0)");
+ c.fillStyle=g;
+ c.fillRect(x-r,y-r,2*r,2*r);
+}
+function stroke(color,width,alpha){
+ c.strokeStyle=color;
+ c.lineWidth=width;
+ c.globalAlpha=alpha;
+ c.stroke();
+ c.globalAlpha=1;
+}
+function draw(){
+ var rate=typeof spiralRate==="undefined"?3:Number(spiralRate);
+ var amount=typeof spiralWidth==="undefined"?6:Number(spiralWidth);
+ var accent=typeof spiralBeat==="undefined"?5:Number(spiralBeat);
+ var now=Date.now();
+ t+=Math.max(0,Math.min(100,now-clock))*rate/4000;
+ clock=now;
+ c.lineCap="round";
+ c.lineJoin="round";
+
+ var phi=(1+Math.sqrt(5))/2;
+ var beat=(t*2)%24,local=beat<9?beat:beat<17?beat-9:beat-17;
+ var pulse=accent*.1*Math.exp(-local*1.45)*(1-Math.exp(-local*11));
+ var ox=176+10*sin(t*.24),oy=133+11*cos(t*.27);
+ c.fillStyle="#21083e";c.fillRect(0,0,320,200);
+ glow(ox,oy,224,"143,21,169",.78);
+ // Each quarter turn multiplies the radius by phi.
+ for(var j=0;j<4;j++){
+  var theta=t*.47+j*pi/2,sz=.05+amount*.016+pulse*.05;
+  for(var layer=0;layer<5;layer++){
+   var width=[2.6,1.42,.84,.35,.052][layer]*sz;
+   c.beginPath();
+   for(var side=1;side>=-1;side-=2){
+    for(var i=0;i<=160;i++){
+     var angle=(side===1?i:160-i)*.097;
+     var r=2*Math.pow(phi,angle/(pi/2))*(1+side*width);
+     var x=ox+r*cos(theta+angle),y=oy+r*sin(theta+angle);
+     if(i===0&&side===1)c.moveTo(x,y);else c.lineTo(x,y);
+    }
+   }
+   c.closePath();
+   c.fillStyle=(j%2?["#490d75","#8420bd","#ce42da","#ff858e","#ffe3ac"]:["#6d0f49","#b91e39","#f45217","#ffae24","#fff4a8"])[layer];
+   c.globalAlpha=layer===0 ? .52:1;c.fill();c.globalAlpha=1;
+  }
+  for(var k=0;k<19;k++){
+   var p=(t*.086+k*.618034)%1,an=5+10.5*p,rr=2*Math.pow(phi,an/(pi/2));
+   glow(ox+rr*cos(theta+an),oy+rr*sin(theta+an),3+rr*.13,"255,225,111",.78*sin(pi*p));
+  }
+ }
+ glow(ox,oy,35+85*pulse,"255,162,28",.88);
+ glow(ox,oy,13,"255,249,199",1);
+ window.requestAnimationFrame(draw);
+}
+draw();
+})();
+</script>
+</body>
+</html>
