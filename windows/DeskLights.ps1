@@ -18,10 +18,7 @@ function DisplayApps {
 }
 function Switch-Effect($name) {
     $uri=[Uri]::EscapeDataString($name)
-    $launcher=Join-Path $env:LOCALAPPDATA 'VortxEngine\SignalRgbLauncher.exe'
-    if (Test-Path -LiteralPath $launcher) {
-        Start-Process -FilePath $launcher -ArgumentList "--url=effect/apply/$uri?-silentlaunch-"
-    } else { Start-Process -FilePath "signalrgb://effect/apply/$uri" }
+    Start-Process -FilePath ("signalrgb://effect/apply/" + $uri)
     Note "Effect requested: $name"
 }
 function Set-Lighting([bool]$on) {
